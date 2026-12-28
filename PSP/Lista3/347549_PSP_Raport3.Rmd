@@ -1,0 +1,130 @@
+---
+title: "Estymatory punktowe dla rozkładu normalnego"
+author: "Eryk Koscielski"
+date: "2026-05-09"
+output: pdf_document
+---
+
+```{r setup, include = FALSE}
+getwd()
+list.files()
+
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+
+library(data.table)
+library(ggplot2)
+library(knitr)
+
+source("Zad1.R")
+source("Zad2.R")
+source("Zad3.R")
+```
+
+Wartość oczekiwana(średnia populacji)
+=====================================
+> Zbadajmy na początku dokładność estymatora punktowego wartości oczekiwanej. Rozpatrzymy średnią próby, medianą próby, średnią kwartyli ppierwszego i trzeciego oraz średnią minimalnej i maksymalnej wartości próby. Ważnym jest tutaj symetryczność rozkładu normalnego co gwarantuje, że estymatory takie jak mediana są poprawne. 
+
+>Mamy cztery rozkłądy normalne N(0,1^2), N(0,2^2), N(4,1^2), N(4,2^2) oraz trzy długosci prób 10/50/200. Wybierając rozkład i długość próby możemy otrzymać w ten sposób 12 rodzajów próby. Dla każdego takiego rodzaju tworzymy losowo tysiąc prób i liczymy wartości estymatorów.
+
+
+```{r}
+for(i in c(1,4,7,10))
+{
+  theta = as.character(sample_types[[i]][2])
+  sigma = as.character(sample_types[[i]][3])
+  
+  plot = rbind(firstexperiment1000[,i,], firstexperiment1000[,i+1,], firstexperiment1000[,i+2,])
+  
+  boxplot(
+    t(plot),
+    main = paste0("Estymatory wartości oczekiwanej dla N(", theta, ",", sigma, "^2) i rozmiarze próby n"),
+    names = rep(c("średnia próby", "mediana", "(Q1 + Q3)/2", "(min + max)/2"), 3),
+    las = 2,
+    col = rep(c("blue", "orange", "green", "purple"), 3)
+  )
+  
+  subtitle_height = max(plot)
+  text(x = c(2.5, 6.5, 10.5), y = rep(subtitle_height, 3), labels = c("n=10", "n=50", "n=200"))
+  abline(a=sample_types[[i]][2], b=0, col="red")
+}
+```
+
+>Na powyższych boxplotach porównujemy jak daleko od rzeczywistej wartości oczekiwanej(czerwonej linii) były nasze estymatory. Jak widzimy zwiększenie rozmiaru próby zwiększa dokładność estymatora, przy czym estymatory 1,2,3 były dosyć dokładne, a czwarty estymator porównawczo mniej dokładny dla danych długości prób.
+
+Wariancja
+=========
+>Przeprowadźmy podobny eksperyment co wyżej, ale dla wariancji.
+
+>Dalej rozważamy te same 12 rodzajów prób i generujemy po tysiąc prób każdego rodzaju, ale tym razem dla innych estymatorów
+
+1. 
+\[
+estymator1 = S^2 =
+\frac{1}{n-1}\sum_{i=1}^n (X_i - \bar X)^2
+\]
+
+2.
+\[
+estymator2 =
+\frac{1}{n-1}\sum_{i=1}^n (X_i - \operatorname{median}(X_1,\dots,X_n))^2
+\]
+
+3.
+\[
+estymator3 =
+\operatorname{median}\left(
+(X_1-\bar X)^2,\dots,(X_n-\bar X)^2
+\right)
+\]
+
+```{r}
+for(i in c(1,4,7,10))
+{
+  theta = as.character(sample_types[[i]][2])
+  sigma = as.character(sample_types[[i]][3])
+  
+  plot = rbind(experiment1000[,i,], experiment1000[,i+1,], experiment1000[,i+2,])
+  
+  boxplot(
+    t(plot),
+    main = paste0("Estymatory wariancji dla N(", theta, ",", sigma, "^2) i rozmiarze próby n"),
+    names = rep(c("estymator1", "estymator2", "estymator3"), 3),
+    las = 2,
+    col = rep(c("blue", "orange", "green"), 3)
+  )
+  
+  subtitle_height = max(plot)
+  text(x = c(2.5, 6.5, 10.5), y = rep(subtitle_height, 3), labels = c("n=10", "n=50", "n=200"))
+  abline(a=sample_types[[i]][3]^2 , b=0, col="red")
+}
+```
+
+>Wyniki dla pierwszych dwóch estymatorów są podobne jak wcześniej - wraz ze wzrostem rozmiaru próby rośnie dokładność estymatora.
+
+>Dla trzeciego estymatora natomiast dokładność jest bardzo śłaba co wynika z tego, że rozkład zmiennych \[(X_i - \bar X)^2 \] jest niesymetryczny, więc nie można zamienić średniej na medianą bez zepsucia wyników.
+
+
+Odstające obserwacje
+====================
+>Zastanówmy się teraz jak bardzo odstające obserwacje psują dokładność średniej próby oraz mediany, jako estymatorów wartości oczekiwanej.
+
+>W tym celu rozważmy 49 obserwacji plus dodakowa obserwacja k dla k=10, 20, 30, ..., 100
+
+>Eksperyment powtarzamy tysiąc razy.
+
+```{r}
+boxplot( t(secondexperiment1000[1, 1:10, ]), col = rainbow(10), main="Średnia próby")
+abline(a=0, b=0, col="darkred", lwd=4)
+boxplot( t(secondexperiment1000[2, 1:10, ]), col = rainbow(10), main="Mediana próby")
+abline(a=0, b=0, col="darkred", lwd=4)
+```
+
+>Jak widzimy mediana jest tu o wiele dokładniejsza. Jest tak ponieważ mediana ignoruje skrajne wartości i patrzy tylko na wartość pośrodku posortowanych danych. Z kolei wraz ze wrostem sumy elementów średnia nam rośnie co widać na wykresie.
+
+>Porównajmy jeszcze obciążenie, wariancję oraz MSE naszych estymatorów zastępując wartości oczekiwane we wzorach estymatorem tych parametrów - średnią.
+
+```{r}
+knitr::kable(df_mean, caption="Średnia")
+knitr::kable(df_median, caption="Mediana")
+```
+

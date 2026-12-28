@@ -1,0 +1,163 @@
+---
+title: "Rzuty kostką, monetami, rozkłady prawdopodobieństwa oraz próbki populacji"
+author: "Eryk Koscielski"
+date: "2026-04-06"
+output: pdf_document
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(data.table)
+library(ggplot2)
+library(knitr)
+
+source("zad1.R")
+source("zad2.R")
+source("zad3.R")
+```
+Rzut kością
+===========
+> Doświadczenie polega na n-krotnym rzucie sześcienną, symetryczną kostką. Dla takiego n-krotnego rzutu wartością oczekiwaną średniej będzie 1/6*(1+2+3+4+5+6) = 3,5. Policzmy średnie wartości rzutów dla n = 5, 10, 15, ... , 100 i porównajmy je z tą wartością.
+
+```{r}
+ggplot(means_by_sample,
+       aes(x = sample_size, y = sample_mean)) +
+  geom_point() +
+  geom_line() +
+  geom_hline(yintercept = (1/6)*sum(1:6),
+             color = "red") +
+  xlab("liczba rzutów") +
+  ylab("średnia liczba oczek")
+```
+
+> Jak widzimy dla "dużej" liczby rzutów średnie są zazwyczaj blisko oczekiwanej wartości. 
+W tym przypadku począwszy od pewnej liczby rzutów pomiędzy 25 a 37, średnie mieszczą się pomiędzy 3,0 a 4,25. Jest to zgodne z prawem dużych liczb zgodnie z którym dla większych rozmiarów danych wyniki doświadczenia sa blisko wartości oczekiwanej.
+
+Rzuty 100 monet
+===============
+> Powtórzmy powyższe doświadczenie z koścmi, ale tym razem dla monet. Wykonujemy n powtórzeń gdzie każde powtórzenie polega na rzucie stu monet i policzeniu liczby orłów. Tym razem dla rozmiaru próby wynoszącego n, wartość oczekiwana średniej liczby orłów wynosi 50. Dla każdego n = 5, 10, 15, ..., 100 policzymy średnią liczbę orłów i porównamy ją z tą wartością.
+
+```{r}
+ggplot(coin_toss_by_sample_size, 
+       aes(x = sample_size, y = sample_mean)) +
+  geom_point() +
+  geom_line() +
+  geom_hline(yintercept = 50, 
+             color = "red") + 
+  xlab("liczba 100-rzutów") + 
+  ylab("średnia liczba orłów")
+```
+
+> Obserwujemy sytuację podobną do rzutów kostką. Dla wielu rzutów monetą, średnia n 100-rzutów koncentruje się wokół wartości oczekiwanej. Podobnie jak wczśniej średnie koncentrują się wokół wartości oczekiwanej począwszy od mniej więcej 25 powtórzeń i w tym doświadczeniu nie różnią się o więcej niż 1,5 wartości. Tak więc znowu wyniki są zgodne z prawem dużych liczb.
+
+
+Rozkłady prawdopodobieństwa
+===========================
+
+Rozkład wykładniczy
+-------------------
+> Pierwszy rozpatrywany rozkład jest dany funkcją gęstości $\lambda$e^(-$\lambda$x). Tutaj będzie nas interesować $\lambda$ = 2. Wylosujmy z tego rozkładu n wartości dla n = 5, 10, 50, 100 oraz policzmy wartość oczekiwaną($\mu$n) i wariancję(var).
+
+> $\mu$n = E( (X1 + ... + Xn)/n ) = 1/n(EX1 + EX2 + ... + EXn) = 1/n(n*1/$\lambda$) = 1/$\lambda$ = 1/2 = 0,5
+
+> var(1/n(X1+X2+...+Xn)) = 1/n^2(var(X1 + ... + Xn)) = 1/n^2(var(X1) + ... + var(Xn)) = 1/n^2 * n * 1/4 = 1/4n
+
+> W powyższych obliczeniach korzystamy z liniowości wartości oczekiwanej oraz własności var: 
+
++ var(aX) = a^2var(x)
++ var(X1+X2+...+Xn) = var(X1) + var(X2) + ... + var(Xn)
+
+> ## Centralne twierdzenie graniczne
+Powtórzmy nasze losowania 200 razy dla każdego n. Następnie narysujemy histogram rozkładu(gęstości) dla 
+((X1 + ... + Xn)/n - $\mu$n ) / var. Czerwoną linia na wykresie oznaczam krzywą gęstości rozkładu normalnego N(0,1).
+
+```{r}
+ggplot(two_hundred_exp_by_sample_size, 
+       aes(x = res)) + 
+  geom_histogram(aes(y = after_stat(density)), fill = "skyblue", color = "white") +
+  stat_function(fun = dnorm, color = "red", size = 1.2) +
+  facet_wrap(~sample_size, scales = "free_y") +
+  xlab("wartości rozkładu") +
+  ylab("gęstość")
+
+```
+
+> Widzimy że czerwona krzywa jest dobrze przybliżana przez nasze histogramy. Nie jest to przypadkowe i wynika z centralnego twierdzenia granicznego zgodnie z którym obliczona przez nas wartość zbiega do rozkładu normalnego dla 
+n -> $\infty$.
+
+Rozkład Poissona
+----------------
+> Powtórzmy doświadczenie dla rozkładu o gęstości ($\lambda$^ke^-$\lambda$)/k! dla $\lambda$ = 2. Tym razem mamy $\mu$n = $\lambda$ = 2, var = $\lambda$/n = 2/n.
+
+```{r}
+ggplot(two_hundred_poiss_by_sample_size, 
+       aes(x = res)) + 
+  geom_histogram(aes(y = after_stat(density)), fill = "skyblue", color = "white") +
+  stat_function(fun = dnorm, color = "red", size = 1.2) +
+  facet_wrap(~sample_size, scales = "free_y") +
+  xlab("wartości rozkładu") +
+  ylab("gęstość")
+
+```
+
+> Tym razem widać dużą różnice w precyzji przybliżenia czerwonej krzywej. Dla n = 50, 100 (dwa dolne wykresy) przybliżenie jest dużo lepsze co wynika z tego że policzonwa wartość zbiega do rozkładu normalnego po n - czsami wartość n będzie musiałaby być większa dla dobrego przybliżenia. Wyniki doświadczenia wciąż są zgodne z centralnym twierdzeniem granicznym.
+
+Grupa reprezentantów populacji
+==============================
+
+> Zastanówmy się jak dokładne są wartości statystyk dla losowo wybranej grupy reprezentantów w porównaniu do całej populacji. W tym celu zbadajmy średnią zarobków dla grupy 55899 ludzi zebranych w pliku income.dat.
+
+Średnia zarobków
+----------------
+
+> Poniższy wykres pokazuje wartości średnich zarobków dla grup ludzi o rozmiarze 100, 200, 300, ... . Czerwona linia to średnia zarobków dla całej populacji.
+
+```{r}
+ggplot(mean_by_sample_size, 
+       aes(x = sample_size, y = sample_mean)) +
+  geom_line() +
+  geom_hline(yintercept = round(mean(income[, Zarobki]), 3), color = "red") + 
+  xlab("liczba reprezentatów") + 
+  ylab("średnia")
+```
+
+> Jak widać dla większej liczby ludzi w grupie ich średnie zarobki są coraz bliższe średniej wszystkich zarobków. Dla dużych grup średnie te są bardzo dokładne więc tak wybrane losowe grupy dobrze odzwierciedlają dokładną wartość średnich zarobków populacji.
+
+Rozkład zarobków
+----------------
+
+> Porównajmy histogramy średnich zarobków dla grup rozmiarów 1k/10k/20k/30k/40k/50k/55899. Ustawiamy histogramy na pokazywanie gęstości zamiast liczebności ponieważ interesują nas kształty wykresów.
+
+```{r}
+ggplot(pop_by_sample_size, 
+       aes(x = sample)) +
+  geom_histogram(aes(y = after_stat(density)), fill = "blue", color = "navy") +
+  xlab("zarobki w tys. dolarów") +
+  ylab("gęstość") +
+  facet_wrap(~sample_size)
+
+```
+
+> Widzimy, że wykresy te są podobne na pierwszy rzut oka prawie identyczne.
+
+Wpływ losowości na rozkład danych
+---------------------------------
+
+> Ważnym aspektem jest też wpływ wybranych reprentantów na rozkład danych. Zbadajmy wpływ tej losowości na rozkład wybierając 1000 różnych reprezentantów dla grup rozmiarów 10/20/30/40/50 tysięcy. Poniżej prezentuję 5 histogramów dla różnych rozmiarów grup.
+
+```{r}
+for (i in 1:5){
+  samples_size = means_by_sample_size[[i]][[1]]
+  print(
+ggplot(rbindlist(means_by_sample_size[i]), 
+       aes(x = samples_means)) +
+  geom_histogram(fill = "cyan", color = "blue") + 
+  geom_vline(xintercept = mean(income[, Zarobki]), color = "red", size = 1) + 
+  geom_vline(xintercept = mean(income[, Zarobki]) + sd(income[, Zarobki])/sqrt(samples_size), color = "green", size = 0.5) + 
+  geom_vline(xintercept = mean(income[, Zarobki]) - sd(income[, Zarobki])/sqrt(samples_size), color = "green", size = 0.5) + 
+  facet_wrap(~samples_size)
+)
+}
+```
+
+> Czerwona linia oznacza średnie zarobki całej populacji, a zielone linie to średnia +- odchylenie standardowe podzielone przez pierwiastek liczebności grupy. Wykresy te są do siebie dosyć podobne przy czym najwyższa kolumna na każdym z pięciu histogramów zawsze zawiera średnie zarobki całej populacji, a dane ogólnie są zbite niedaleko tej średniej. Kolumny mają mniejsze wysokości im dalej od czerwonej linii i ich wysokości stosunkowo szybko spadają. Na ogół losowanie reprezentantów w tym doświadczeniu nie wydaje się zmieniać rozkładu danych w gwałtowny sposób. Ponadto wyglądałoby na to, że wraz ze zwiększeniem liczebności grup zielone linie mają coraz mniejszy rozstęp czyli wahanie danych jest coraz mniejsze. Jest to zgodne z intuicją, że im więcej zbierzemy danych tym pewniejsze są nasze wyniki.

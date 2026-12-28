@@ -1,0 +1,354 @@
+---
+title: "Analiza ocen, IQ, wyników testu psychologicznego wybranych studentów pewnej szkoły w USA, 
+oraz analiza zarobków reprezentatywnej grupy mieszkańców USA w 2000 roku"
+author: "Eryk Koscielski"
+date: "2026-03-16"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+library(data.table)
+library(ggplot2)
+library(knitr)
+
+grades = fread("grades.TXT")
+grades = grades[,-1]
+colnames(grades) = c("SrOcen", "IQ", "Plec", "Psych")
+
+income = fread("income.dat")
+income = income[, -1]
+colnames(income) = c("Wiek", "Wyksztalcenie", "Plec", "Zarobki", "Sektor")
+income = income[, .(Wiek, 
+                    Wyksztalcenie = ifelse(Wyksztalcenie == 1, "podstawowe", 
+                                           ifelse(Wyksztalcenie == 2, "niepelne srednie", 
+                                           ifelse(Wyksztalcenie == 3, "srednie", 
+                                           ifelse(Wyksztalcenie == 4, "niepelne wyzsze", 
+                                           ifelse(Wyksztalcenie == 5, "licencjat", "magisterium"))))
+                                           ), 
+                    Plec = ifelse(Plec == 1, "M", "K"), Zarobki, 
+                    Sektor = ifelse(Sektor == 5, "prywatny", ifelse(Sektor == 6, "publiczny", "samozatrudnienie"))
+                    )]
+```
+\LARGE Pewna szkoła w USA
+\normalsize
+
+**Wartości podstawowych statystyk dla pewnej szkoły w USA:**
+
+- Oceny
+```{r, echo = FALSE}
+SrOcen_data = grades[, .( srednia = round(mean(SrOcen), 2), 
+                          q1 = round(quantile(SrOcen, c(0.25)), 2),
+                          mediana = round(median(SrOcen), 2),
+                          q2 = round(quantile(SrOcen, c(0.75)), 2),
+                          wariancja = round(var(SrOcen), 2),
+                          odchylenie = round(sd(SrOcen), 2),
+                          CV = round(var(SrOcen) / mean(SrOcen), 2)
+                          )]
+kable(SrOcen_data, caption = "Oceny")
+
+ggplot(grades, 
+       aes(x = SrOcen)) +
+  geom_histogram(binwidth = 1, fill = "lightblue", color = "navy") +
+  xlab("Srednia ocena") +
+  ylab("Liczba osob")
+
+ggplot(grades, 
+       aes(x = SrOcen)) +
+  geom_boxplot(color = "navy") +
+  xlab("Srednia ocena") +
+  ylab("Liczba osob")
+```
+Średnia ocena pokrywa się z medianą. Z rozstępu między kwartylami wynika że ponad połowa uczniów ma oceny 
+pomiędzy C(6), a B(9). Odchylenie standardowe wynosi około 2 czyli odstępstwo od średniej jest na ogół małe. 25% uczniów ma oceny gorsze od C, oraz 25% ma lepsze od B. Są to ogólnie dobre wyniki.
+
+- IQ
+```{r, echo = FALSE}
+IQ_data = grades[, .( srednia = round(mean(IQ), 2), 
+                          q1 = round(quantile(IQ, c(0.25)), 2),
+                          mediana = round(median(IQ), 2),
+                          q2 = round(quantile(IQ, c(0.75)), 2),
+                          wariancja = round(var(IQ), 2),
+                          odchylenie = round(sd(IQ), 2),
+                          CV = round(var(IQ) / mean(IQ), 2)
+                      )]
+kable(IQ_data, caption = "IQ")
+
+ggplot(grades, 
+       aes(x = IQ)) +
+  geom_histogram(binwidth = 15, fill = "lightblue", color = "navy") +
+  xlab("IQ") +
+  ylab("Liczba osob")
+
+ggplot(grades, 
+       aes(x = IQ)) +
+  geom_boxplot(color = "navy") +
+  xlab("IQ") +
+  ylab("Liczba osob")
+```
+Wartości IQ koncentrują się między 103 a 117,5 , 25% ma wartości lepsze, 25% ma też gorsze. 
+
+- Wynik testu psychologicznego (Piers-Harris Children’s Self-Concept Scale, testujący samoocenę, wyższe wyniki mają lepszą samoocenę)
+```{r, echo = FALSE}
+Psych_data = grades[, .( srednia = round(mean(Psych), 2), 
+                          q1 = round(quantile(Psych, c(0.25)), 2),
+                          mediana = round(median(Psych), 2),
+                          q2 = round(quantile(Psych, c(0.75)), 2),
+                          wariancja = round(var(Psych), 2),
+                          odchylenie = round(sd(Psych), 2),
+                          CV = round(var(Psych) / mean(Psych), 2)
+)]
+kable(Psych_data, caption = "Samoocena")
+
+ggplot(grades, 
+       aes(x = Psych)) +
+  geom_histogram(binwidth = 10, fill = "lightblue", color = "navy") +
+  xlab("Wynik testu psychologicznego") +
+  ylab("Liczba osob")
+
+ggplot(grades, 
+       aes(x = Psych)) +
+  geom_boxplot(color = "navy") +
+  xlab("Wynik testu psychologicznego") +
+  ylab("Liczba osob")
+```
+Odstep międzykwartylowy jest mały więc połowa danych jest zbita wokół mediany(około 60). W dodatku odchylenie standardowe jest nieduże więc większość studentów ocenia się raczej pozytywnie(około 60). Jest jednak duża liczba studentów oceniających się nisko(trzy pierwsze kolumny histogramu) oraz mała grupa uczniów o bardzo wysokiej samoocenie(ostatnia kolumna).
+
+
+**Statystyki uczniów ze względu na płeć**
+
+- Oceny
+```{r, echo = FALSE}
+SrOcen_bygender = grades[, .( srednia = round(mean(SrOcen), 2), 
+                          q1 = round(quantile(SrOcen, c(0.25)), 2),
+                          mediana = round(median(SrOcen), 2),
+                          q2 = round(quantile(SrOcen, c(0.75)), 2),
+                          wariancja = round(var(SrOcen), 2),
+                          odchylenie = round(sd(SrOcen), 2),
+                          CV = round(var(SrOcen) / mean(SrOcen), 2)
+), Plec]
+kable(SrOcen_bygender, caption = "Średnie oceny")
+
+ggplot(grades, 
+       aes(x = SrOcen, fill = Plec)) +
+  geom_histogram(binwidth = 2, color = "black") +
+  xlab("Srednia ocena") +
+  ylab("Liczba osob")
+
+ggplot(grades, 
+       aes(x = SrOcen, fill = Plec)) +
+  geom_boxplot() +
+  xlab("Srednia ocena") +
+  ylab("Liczba osob")
+```
+Największa różnica w statystykach jest w odchyleniu standardowym i wariancji, co wynika z dużego rozproszenia ocen chłopców i skupienia ocen w wyższych wartościach u dziewcząt.
+Dziewczęta mają na ogół wyższe oceny od chłopców z wyjątkiem najwyższych ocen(B+ wzwyż)
+- IQ
+```{r, echo = FALSE}
+IQ_bygender = grades[, .( srednia = round(mean(IQ), 2), 
+                      q1 = round(quantile(IQ, c(0.25)), 2),
+                      mediana = round(median(IQ), 2),
+                      q2 = round(quantile(IQ, c(0.75)), 2),
+                      wariancja = round(var(IQ), 2),
+                      odchylenie = round(sd(IQ), 2),
+                      CV = round(var(IQ) / mean(IQ), 2)
+), Plec]
+kable(IQ_bygender, caption = "IQ")
+
+ggplot(grades, 
+       aes(x = IQ, fill = Plec)) +
+  geom_histogram(binwidth = 13, color = "black") +
+  xlab("IQ") +
+  ylab("Liczba osob")
+
+ggplot(grades, 
+       aes(x = IQ, fill = Plec)) +
+  geom_boxplot() +
+  xlab("IQ") +
+  ylab("Liczba osob")
+
+```
+Średnie IQ jest podobne zarówno u dziewcząt jak i chłopców. U chłopców największe grupy to te o IQ od około 100 do około 120, z dość dużą ilością chłopców o IQ większym od 120. U dziewcząt jest podobnie ale grupa o IQ 85-100 jest większa, a grupa o IQ powyżej 120 jest mniejsza.
+Mediana IQ dziewcząt pokrywa się z pierwszym kwartylem IQ chłopców czyli 75% chłopców ma wyższe IQ od 50% dziewcząt.
+
+- Samoocena
+```{r, echo = FALSE}
+Psych_bygender = grades[, .( srednia = round(mean(Psych), 2), 
+                         q1 = round(quantile(Psych, c(0.25)), 2),
+                         mediana = round(median(Psych), 2),
+                         q2 = round(quantile(Psych, c(0.75)), 2),
+                         wariancja = round(var(Psych), 2),
+                         odchylenie = round(sd(Psych), 2),
+                         CV = round(var(Psych) / mean(Psych), 2)
+),Plec]
+kable(Psych_bygender, caption = "Samoocena")
+
+ggplot(grades, 
+       aes(x = Psych, fill = Plec)) +
+  geom_histogram(binwidth = 10, color = "black") +
+  xlab("Wynik testu psychologicznego") +
+  ylab("Liczba osob")
+
+ggplot(grades, 
+       aes(x = Psych, fill = Plec)) +
+  geom_boxplot() +
+  xlab("Wynik testu psychologicznego") +
+  ylab("Liczba osob")
+
+
+```
+Podstawowe statystyki są prawie takie same bez względu na płeć. To jak dane są rozproszone wokół średniej jest jednak znacznie różne. Dziewczęta częściej oceniały się przeciętnie(55-65). Natomiast chłopcy częściej niż dziewczęta oceniali siebie wyżej(65-75) lub niżej(45-55). 
+Wśród osób niskiej samoocenie dominują dziewczęta, natomiast bardzo wysoką samoocenę mają sami chłopcy.
+
+**Jak zmienia się histogram IQ dla różnej ilości klas?**
+
+```{r, echo = FALSE}
+ggplot(grades, 
+       aes(x = IQ)) +
+  geom_histogram(binwidth = 1, fill = "lightblue", color = "navy") +
+  xlab("IQ - bardzo wiele słupków") +
+  ylab("Liczba osob")
+
+ggplot(grades, 
+       aes(x = IQ)) +
+  geom_histogram(binwidth = 5, fill = "lightblue", color = "navy") +
+  xlab("IQ - wiele słupków") +
+  ylab("Liczba osob")
+
+ggplot(grades, 
+       aes(x = IQ)) +
+  geom_histogram(binwidth = 15, fill = "lightblue", color = "navy") +
+  xlab("IQ - średnio wiele słupków") +
+  ylab("Liczba osob")
+
+ggplot(grades, 
+       aes(x = IQ)) +
+  geom_histogram(binwidth = 30, fill = "lightblue", color = "navy") +
+  xlab("IQ - mało słupków") +
+  ylab("Liczba osob")
+
+ggplot(grades, 
+       aes(x = IQ)) +
+  geom_histogram(binwidth = 60, fill = "lightblue", color = "navy") +
+  xlab("IQ - bardzo mało słupków") +
+  ylab("Liczba osob")
+```
+Zwiększenie ilości kolumn powoduje spłaszczenie wykresu przez co w skrajnych wypadkach ciężko zauważyć jakkiekolwiek tendencje w danych. Podobnie jest ze zmniejszeniem ilości kolumn, gdzie zbyt mała ilość kolumn powoduje zbicie wykresu co uniemożliwia zauważenie występujących tendencji. Dobrą szerokością kolumn wydaje się być liczba zbliżona do odchylenia standardowego ponieważ to ta statystyka mierzy rozposzenie danych.
+
+\LARGE Zarobki reprezentatywnej grupy miszkańców USA w 2000 roku
+\normalsize
+
+**Ogólna struktura zarobków**
+
+```{r, echo = FALSE}
+zarobki = income[, .(Sr = round(mean(Zarobki), 2), 
+                     Q1 = round(quantile(Zarobki, 0.25), 2),
+                     Mediana = round(quantile(Zarobki, 0.5), 2),
+                     Q3 = round(quantile(Zarobki, 0.75), 2),
+                     Wariacja = round(var(Zarobki), 2),
+                     Odchylenie = round(sd(Zarobki), 2),
+                     CV = round(var(Zarobki) / mean(Zarobki), 2)
+                     )]
+
+kable(zarobki, caption = "podstawowe statystyki zarobków")
+
+ggplot(income[, .(Zarobki = Zarobki / 1000)], 
+       aes(x = Zarobki)) +
+       geom_histogram(binwidth = 36, fill = "blue", color = "navy") +
+       scale_x_continuous(breaks = seq(0, 500, 50)) +
+       xlab("Zarobki w tys. dolarow") +
+       ylab("Liczba osob")
+
+ggplot(income[, .(Zarobki = Zarobki / 1000)], 
+       aes(x = Zarobki)) +
+  geom_boxplot(fill = "blue", color = "navy") +
+  xlab("Zarobki w tys. dolarow") +
+  ylab("Liczba osob")
+```
+Możemy wyróżnić 4 grupy: osoby o niskich zarobkach(pierwsza kolumna histogramu), przeciętnych(druga kolumna), wysokich(trzecia kolumna) oraz bardzo wysokich(reszta kolumn). Znaczna większość ludzi ma przeciętne zarobki i to tutaj mieści się średnia. Około o połowę mniej ludzi ma niskie zarobki, a wysokie zarobki ma o  około połowę mniej w stosunku do tych o niskich zarobkach. Bardzo wysokkie zarobki ma bardzo niewiele ludzi.
+Średnia jest niższa od mediany czyli ponad połowa ludzi zarabia poniżej średniej. Odchylenie standardowe jest bardzo duże w stosunku do danych(jest nawet większe od rozstępu międzykwartylowego) co wskazuje na duży rozrzut danych.
+
+**Zarobki ze względu na wykształcenie**
+```{r, echo = FALSE}
+zarobki_byWyksztalcenie = income[, .(Sr = round(mean(Zarobki / 1000), 2), 
+                     Q1 = round(quantile(Zarobki / 1000, 0.25), 2),
+                     Mediana = round(quantile(Zarobki / 1000, 0.5), 2),
+                     Q3 = round(quantile(Zarobki / 1000, 0.75), 2),
+                     Wariacja = round(var(Zarobki / 1000), 2),
+                     Odchylenie = round(sd(Zarobki / 1000), 2),
+                     CV = round(var(Zarobki / 1000) / mean(Zarobki / 1000), 2)
+), by = Wyksztalcenie]
+
+kable(zarobki_byWyksztalcenie, caption = "podstawowe statystyki ze względu na wykształcenie")
+
+ggplot(income[, .(Zarobki = Zarobki / 1000, Wyksztalcenie)], 
+       aes(x = Zarobki, fill = Wyksztalcenie)) +
+  geom_histogram(binwidth = 36, color = "navy") +
+  scale_x_continuous(breaks = seq(0, 500, 50)) +
+  xlab("Zarobki w tys. dolarow") +
+  ylab("Liczba osob")
+
+ggplot(income[, .(Zarobki = Zarobki / 1000, Wyksztalcenie)], 
+       aes(x = Zarobki, fill = Wyksztalcenie)) +
+  geom_boxplot(color = "navy") +
+  xlab("Zarobki w tys. dolarow") +
+  ylab("Liczba osob")
+```
+Ogólnie zarobki rosną wraz z poziomem wykształcenia. Największy skok w zarbkach jest między licencjatem a magistrem. W tych dwóch grupach jest także największe odchylenie standardowe, ponieważ ludzie z tych grup mają udział w każdej grupie zarobkowej, choć mają największy udział w grupach o wysokich zarobkach(widoczne na histogramie).
+
+W grupie przęciętnych oraz niskich zarobków dominują osoby o wykształceniu podstawowym oraz średnim. Co więcej jak widać z boxplotu, obserwacje odstające koncentrują się poniżej 100 tys. zarobków rocznych i jest niewiele przypadków ludzi o takim wykształceniu zarabiających więcej.
+U ludzi o wyższym wykształceniu widać większą różnicę między medianą a 3 kwartałem, co wynika z wyższych zarobków tej grupy.
+
+**Czy kobiety zarabiały mniej w 2000 roku w USA?**
+```{r, echo = FALSE}
+zarobki_byPlec = income[, .(Sr = round(mean(Zarobki / 1000), 2), 
+                                     Q1 = round(quantile(Zarobki / 1000, 0.25), 2),
+                                     Mediana = round(quantile(Zarobki / 1000, 0.5), 2),
+                                     Q3 = round(quantile(Zarobki / 1000, 0.75), 2),
+                                     Wariacja = round(var(Zarobki / 1000), 2),
+                                     Odchylenie = round(sd(Zarobki / 1000), 2),
+                                     CV = round(var(Zarobki / 1000) / mean(Zarobki / 1000), 2)
+), by = Plec]
+
+kable(zarobki_byPlec, caption = "statystyki ze względu na płeć")
+
+ggplot(income[, .(Zarobki = Zarobki / 1000, Plec)], 
+       aes(x = Zarobki, fill = Plec)) +
+  geom_histogram(binwidth = 36, color = "navy") +
+  scale_x_continuous(breaks = seq(0, 500, 50)) +
+  xlab("Zarobki w tys. dolarow") +
+  ylab("Liczba osob")
+
+ggplot(income[, .(Zarobki = Zarobki / 1000, Plec)], 
+       aes(x = Zarobki, fill = Plec)) +
+  geom_boxplot(color = "navy") +
+  xlab("Zarobki w tys. dolarow") +
+  ylab("Liczba osob")
+```
+Uważam, że w 2000 roku w USA kobiety zarabiały ogólnie mniej od mężczyzn. Zarówno średnie zarobki jak i kwartyle kobiet były niższe niż te mężczyzn. W dodatku wśród najwyżysz zarobków(więcej niż 50 tys) dominują mężczyźni szczególnie w zarobkach powyżej 125 tys. Kobiety stanowiły też ponad połowę grupy o najmniejszych zarobkach i ich ilość spada im na dalszą kolumnę się patrzymy.
+W dodatku w boxplocie widać, że mediana kobiet pokrywa się z 1 kwartylem mężczyzn, czyli 75% mężczyzn zarabia więcej niż 50% kobiet.
+Dokładna analiza wymaga jednak więcej danych. Warto sprawdzić jak wygląda różnica w zarobkach między płciami na tych samych stanowiskach, np być może mężczyźni dominują w mniej płatnych pracach fizycznych co mogłoby zaniżyć ich średnie zarobki. 
+
+**Przeciętny mieszkaniec USA i jego zarobki**
+```{r, echo = FALSE}
+ggplot(income[, .(Wyksztalcenie, Wiek)], 
+       aes(x = Wiek)) +
+       geom_boxplot(color = "navy")
+       xlab("Wiek") +
+       ylab("Populacja")
+       
+byWyksztalcenie <- income[Wiek <= 50 & Wiek >= 30, .(Liczba_osob = .N),by = Wyksztalcenie]
+
+kable(byWyksztalcenie, caption = "Wykształcenie a populacja 30-50 lat")
+
+average = income[Wiek >= 30 & Wiek <= 50 & 
+                   (Wyksztalcenie == "srednie" | Wyksztalcenie == "niepelne wyzsze" | Wyksztalcenie == "licencjat"), ]
+```
+Opierając się na powyższych dancyh, widzimy, że ponad połowa badanych ludzi jest pomiędzy 30 a 50 rokiem życia. Ponadto w tej grupie dominują osoby o średnim, niepełnym wyższym oraz licencjackim poziomie wykształcenia, zatem za takie kryteria przyjmuję przeciętnego mieszkańca USA w 2000 roku.
+
+Zatem zarobki przecietnego mieszkańca :
+```{r, echo = FALSE}
+mean( average[[4]] ) # zarobki przecietnego mieszkanca
+```
+

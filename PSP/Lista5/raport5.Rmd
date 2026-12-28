@@ -1,0 +1,146 @@
+---
+title: "Testowanie hipotez"
+author: "Eryk Koscielski"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message=FALSE, warning=FALSE)
+
+source("zad1.R")
+source("zad2.R")
+```
+
+# Badanie hipotez za pomocą metody p-wartości
+ Rozważmy rozkład normalny N($\mu$, $\sigma^2$). Test polega na zbadzaniu następujących hipotez:
+ 
+\begin{center}
+$H_0: \mu = 0$  vs  $H_1: \mu = \mu_1$
+\end{center}
+
+## Hipoteza $H_0$ prawdziwa
+ Rozważmy rozkład normalny N(0, $\sigma^2$). Losujemy próbę rozmiaru 50 i sprawdzamy czy możemy odrzucić hipotezę zerową na poziomie istotności $\alpha$ = 0.05. Otrzymujemy nastepującą p-wartość:
+ 
+\begin{center}
+`r test[1,1]`  >  $\alpha$
+\end{center}
+
+Zatem nie mamy podstaw do odrzucenia hipotezy zerowej, co jest zgodne z naszymi oczekiwaniami.
+
+Wylosujmy 1000 podobnych prób i zbadajmy rozkład p-wartości. Wyniki umieszczone na histogramie wartości względnych prezentują się następująco:
+
+
+```{r}
+wykres1
+```
+
+Rozkład ten jest w przybliżeniu jednostajny na (0,1). 
+
+Skonstruujmy jeszcze przedział ufności dla prawdopodobieństwa błędu I stopnia. Jako, że wiemy, że hipoteza zerowa jest w tym wypadku prawdziwa, interesuje nas w ilu z wylosowanych tysiąca prób p-wartość jest mniejsza od wartości $\alpha$ (właśnie wtedy błędnie odrzucamy hipotezę zerową). Jako, że w każdej z tysiąca prób mamy pewną stałą szansę popełnienia błędu I stopnia, szukany parametr pochodzi z rozkładu Bin(p,1000), czyli możemy zastosować metodę Agrestiego-Coulle'a do wyznaczenia przedziału. Wynik prezentuje się następująco:
+
+\begin{center}
+(`r rejection_ci[1]` , `r rejection_ci[2]`) 
+\end{center}
+
+## Hipoteza $H_0$ fałszywa
+ Powtórzmy wcześniejszy test dla rozkładu normalnego N(0.3, $\sigma^2$). Losowa próba z takiego rozkładu daje tu p-wartość większą od $\alpha$ czyli nie mamy podstaw odrzucenia hipotezy zerowej.
+ 
+\begin{center}
+`r test2[1,1]`  >  $\alpha$
+\end{center}
+
+ Wiemy jednak, że hipoteza zerowa jest nieprawdziwa. Brak podstaw do odrzucenia hipotezy jest najprawdopodobniej spowodowany tu małą wartością średnią rozkładu, która jest w przybliżeniu równa 0 ($0.3\approx0$). 
+ 
+ Zobczmy jak wygląda jednak rozkład p-wartości w tysiącu takich prób. Histogram wartości względnych wygląda następująco:
+ 
+```{r}
+wykres2
+```
+
+ Otrzymany rozkład jest tutaj inny od tego w przypadku gdy hipoteza zerowa jest prawdziwa. Rozkład ma większą gęstość w przedziale (0,0.25), a dalej jest w przypliżeniu jednostajny. Rozkład koncentruje się zatem w otoczeniu zera.
+
+ Zbadajmy przedział ufności dla mocy testu, czyli prawdopodobieństwa odrzucenia hipotezy zerowej gdy jest ona fałszywa. Podobnie jak wcześniej wiemy, że hipoteza zerowa jest fałszywa czyli interesuje nas ile razy odrzucamy hipotezę zerową:
+ 
+\begin{center}
+(`r rejection_ci2[1]` , `r rejection_ci2[2]`)
+\end{center}
+
+ Tak więc moc testu jest dosyć słaba.
+ 
+## Hipoteza $H_0$ fałszywa, $\mu$ istotnie różna od 0
+ Dwa przeprowadzone do tej pory testy sugerują, że dla wartości średniej niewiele różniącej się od tej w hipotezie zerowej, prawdopodobieństwo odrzucenia hipotezy zerowej gdy jest ona fałszywa na poziomie istotności $\alpha=0.05$ jest niewielkie, za to rozkład p-wartości koncentruje się przy zerze. Zbadajmy zachowanie testu gdy tak nie jest. Rozważmy rozkład normalny N(1, $\sigma^2$). Tym razem trzecia losowa próba z tysiąca wylosowanych daje nam podstawy do odrzucenia hipotezy zerowej:
+ 
+\begin{center}
+`r test3[3,1]` < $\alpha$
+\end{center}
+
+ Rozkład p-wartości wygląda następująco:
+ 
+```{r}
+wykres3
+```
+
+ Z kolei przedział ufności dla mocy testu:
+ 
+\begin{center}
+(`r rejection_ci3[1]` , `r rejection_ci3[2]`)
+\end{center}
+
+ Wyniki zatem wydają się potwierdzać wniosek: dla wartości średnich bliższych tym hipotetyzowanym moc testu jest mniejsza. Rozkład p-wartości natomiast koncentruje się przy zerze.
+ 
+# Poziom cholesterolu u pacjentów po zawale serca, a poziom cholesterolu u pacjentów bez zawału serca.
+ Plik chol.txt zawiera dane na temat pomiarów poziomu cholesterolu w dwóch grupach: pacjentów po zawale i grupy kontrolnej. W tej pierwszej grupie wykonano trzy pomiary: 2,4 i 14 dni po zawale, natomiast w grupie kontrolnej jeden pomiar. Przeanalizujmy trzymane wyniki na wykresach pudełkowych:
+ 
+```{r}
+wykres_chol1
+```
+
+ Na podstawie wykresu widzimy, że grupa kontrolna rzeczywiście ma na ogół niższy poziom cholesterolu niż grupa pacjentów po zawale - widać na przykład, że 75% najniższych wyników grupy kontrolnej ma poziom cholesterolu niższy niż około 200 mg/dl, natomiast 75% najwyższych wyników w grupie po zawale ma poziom cholesterolu wyższy od tej liczby. Grupa pacjentów po zawale cechuje się także większym odstępem pomiędzy poziomami cholesterolu, rozstęp międzykwartylowy jest w tej grupie większy niż ten grupie kontrolnej. Ponadto poziom cholesterolu w pierwszym pomiarze jest wyższy niż w pomiarze drugim i trzecim. 
+ 
+ Na podstawie danych widać zatem pewną korelację między poziomem cholesterolu między grupą kontrolną a badaną, ale nie jest to perfekcyjny wyznacznik. 25% pacjentów z grupy badanej o najniższych poziomach cholesterolu ma podobne wyniki badań do pacjentów z grupy kontrolnej, a w przypadku grupy kontrolnej, 25% najwyższych wyników jest podobnych do tych z grupy badanej.
+ 
+ Wyniki zatem sugerują, że wyższy poziom cholesterolu we krwi umieszcza pacjenta w grupie ryzyka do wystąpienia zawału, przy czym stwierdzenie takie **wymaga dodatkowej wiedzy, że zawał serca nie powoduje wzrostu cholesterolu we krwi**, która nie wynika z samego wykresu czy zebranych danych. Oczywiście poziom cholesterolu nie jest jedynym czynnikiem powodującym zawał serca, stąd nie każda osoba po zawale ma wysoki poziom cholesterolu i nie każda osoba z grupy kontrolnej ma niski poziom cholesterolu.
+ 
+## Test studenta dla dwóch prób pacjentów po zawale i grupy kontrolnej
+ Korzystając z pomiarów dla grupy kontrolnej i po zawale, przeprowadźmy test studenta dla dwóch prób i spróbujmy stwierdzić czy w ogólnej populacji poziom cholesterolu jest ogólnie wyższy u ludzi po zawale. Za poziom cholesterolu pacjentów po zawale przyjmijmy ten z pierwszego pomiaru.
+ 
+ Dla naszych grup mamy:
+ 
+X - grupa po zawale
+
+Y - grupa kontrolna
+
+$\bar{X}$ = `r mean_badana`
+
+$\bar{Y}$ = `r mean_kontrolna`
+
+$S_X$ = `r sd_badana`
+
+$S_Y$ = `r sd_kontrolna`
+
+$n_X$ = `r n_badana`
+
+$n_Y$ = `r sd_kontrolna`
+
+$T = \frac{\bar{X}-\bar{Y}}{\sqrt{\frac{S_X^2}{n_X} + \frac{S_Y^2}{n_Y}}}$ =  `r T`
+
+$\nu$ = 38  
+
+$t^{\nu}_{1-\frac{\alpha}{2}}\approx$ `r round(qt(0.975, 38),2)` (poziom istotności dla $\alpha = 0.05$)
+
+> Przyjmujemy następujący hipotezy:
+
+$H_0:$ Poziom cholesterolu w populacji po zawale **nie jest istotnie różny** od poziomu cholesterolu w populacji nie-po zawale
+
+$H_1:$ Poziom cholesterolu w populacji po zawale **jest istotnie różny** od poziomu cholesterolu w populacji nie-po zawale
+
+Zatem mamy T > $t^{\nu}_{1-\frac{\alpha}{2}}\approx$ czyli odrzucamy hipotezę zerową na poziomie istotności $\alpha$ =0.05
+
+## Porównanie własnej implementacji z t.test()
+ Na koniec porównajmy powyższą implementację z funkcją t.test() w R.
+ 
+```{r}
+t.test(Pomiar1 ~ Grupa, data = chol)
+```
+
+Powyższa funkcja zwraca podobne wartości $\nu$ oraz statystyki testowej i podobnie jak my przyjmuje hipotezę alternatywną z 0.95 poziomem zaufania.

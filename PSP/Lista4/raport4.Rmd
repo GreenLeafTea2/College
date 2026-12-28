@@ -1,0 +1,156 @@
+---
+title: "Dokładność przedziałów ufności"
+author: "Eryk Koscielski"
+date: "2026-06-06"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+                      
+library(knitr)
+
+source("Zad1.R")
+source("Zad2.R")
+source("Zad3.R")
+```
+
+# Konstrukcja przedziałów ufności
+ Mając pewną populację chcielibyśmy estymować parametry tej populacji korzystając z informacji o pewnej jej reprezentatywnej części. W tym celu losujemy pewną losową próbę z populacji i konstruujemy przedział ufności na pewnym poziomie $\alpha$. Jeśli powtórzymy ten proces odpowiednio dużą ilość razy to około 1-$\alpha$ takich przedziałów będzie zawierać interesujący nas parametr. Innymi słowy otrzymujemy przybliżoną wartość parametru z oszacowaniem i mamy pewność 1-$\alpha$, że oszacowanie jest poprawne.
+ 
+## Estymacja średniej i wariancji w rozkładzie normalnym i studenta
+### Rozkład normalny
+ Rozważmy rozkłady N($\theta$, $\sigma^2$) dla $\theta$=0 oraz $\sigma$ = 1, 2. Skonstruujemy przedziały ufności dla wartości oczekiwanej na poziomie zaufania 95% ($\alpha$ = 0.05) dla tysiąca prób z każdego rozkładu.
+ 
+```{r}
+knitr::kable(test1[, .(coverage = sum(coverage)/1000), by=.(sample_size, sd)])
+```
+
+Coverage w powyższej tabelce oznacza prawdopodobieństwo pokrycia rzeczywistego parametru $\theta$. Wyniki te są zgodne i nie różnią się istotnie ze względu na n. Rozmiar próby ma jednak większy efekt dla dokładności przedziału ufności.
+
+```{r}
+ggplot(test1, aes(x = factor(sample_size))) +
+  geom_boxplot(aes(y = ci_lower, fill = "ci_lower"), alpha = 0.5) +
+  geom_boxplot(aes(y = ci_upper, fill = "ci_upper"), alpha = 0.5) +
+  facet_wrap(~ sd) + 
+  scale_fill_manual(
+    name = "Granica CI",
+    values = c(ci_lower = "skyblue", ci_upper = "salmon")
+  ) 
+
+```
+
+Jak widać dla małych prób przdziały są szersze(mniej dokładne) oraz cechuje je większy rozrzut, najprawdopodobniej spowodowany większymi wahaniami losowanych danych w mniejszych próbach.
+
+Powtórzmy eksperyment dla wariancji.
+
+```{r}
+knitr::kable(test2[, .(coverage = sum(coverage)/1000), by=.(sample_size, sd)])
+
+ggplot(test2, aes(x = factor(sample_size))) +
+  geom_boxplot(aes(y = ci_lower, fill = "ci_lower"), alpha = 0.5) +
+  geom_boxplot(aes(y = ci_upper, fill = "ci_upper"), alpha = 0.5) +
+  facet_wrap(~ sd) + 
+  theme(legend.position = "bottom") + 
+  scale_fill_manual(
+    name = "Granica CI",
+    values = c(ci_lower = "skyblue", ci_upper = "salmon")
+  ) 
+
+```
+
+Prawdopodobieństwo pokrycia wariancji jest podobne jak te wartości oczekiwanej. Dokładność przybliżenia jest mniejsze dla małych prób, szczególnie dla drugiego końca przedziału. Najprawdopodobniej wynika to z asymetrii rozkładu chi kwadrat używanego do konstrukcji przedziału ufności dla wariancji.
+
+## Rozkład studenta 
+ Skonstruujmy przedziały ufności na poziomie zaufania 95% dla wartości średniej i wariancji, ale tym razem dla rozkładu studenta o stopniach swobody 3, 10, 30
+ 
+```{r}
+knitr::kable(test3[, .(coverage = sum(coverage)/1000), by=.(sample_size, df)])
+
+ggplot(test3, aes(x = factor(sample_size))) +
+  geom_boxplot(aes(y = ci_lower, fill = "ci_lower"), alpha = 0.5) +
+  geom_boxplot(aes(y = ci_upper, fill = "ci_upper"), alpha = 0.5) +
+  facet_wrap(~ df) + 
+  theme(legend.position = "bottom") + 
+  scale_fill_manual(
+    name = "Granica CI",
+    values = c(ci_lower = "skyblue", ci_upper = "salmon")
+  ) 
+```
+
+ Wyniki dla wartości oczekiwanej są dosyć podobne do tych dla rozkładu studenta, odnotujmy tylko odstającą wartość pokrycia dla t(3) i rozmiaru próby 10 oraz fakt, że wraz ze wzrostem stopni swobody rośnie dokładność przedziałów.
+ 
+```{r}
+knitr::kable(test4[, .(coverage = sum(coverage)/1000), by=.(sample_size, df)])
+
+ggplot(test4, aes(x = factor(sample_size))) +
+  geom_boxplot(aes(y = ci_lower, fill = "ci_lower"), alpha = 0.5) +
+  geom_boxplot(aes(y = ci_upper, fill = "ci_upper"), alpha = 0.5) +
+  facet_wrap(~ df) + 
+  theme(legend.position = "bottom") + 
+  scale_fill_manual(
+    name = "Granica CI",
+    values = c(ci_lower = "skyblue", ci_upper = "salmon")
+  ) 
+```
+
+ Dla wariancji jednak wyniki są znacznie inne. Widzimy, że pokrycie jest małe dla małych ilości stopni swobody, szczególnie dla mniejszych prób. 
+ 
+ Ogólnie dokładność przedziałów dla rozkładu studenta jest mniejsza dla małej ilości stopni swobody oraz dla (być może mniejszym stopniu) małego rozmiaru próby. Jest tak ponieważ estymacja przedziałowa jest dokładna dla rozkładu normalnego. Rozkład studenta nie jest normalny, ale dla dużej ilości stopni swobody przypomina rozkład gaussa. Wpływ rozmiaru próby z kolei tłumaczy centralne twierdzenie graniczne, zgodnie z którym średnia z próby ma rozkład podobny do normalnego dla dużych rozmiarów próby.
+ 
+## Estymacja przedziałowa szansy sukcesu
+ Skupmy się teraz na rozkładzie Bin(1, p), czyli sytuacji w której wykonujemy jedną próbę w której szansa sukcesu wynosi p. Interesujące nas wartości p to p = 5e-3, 1e-2, 5e-2, 1e-1, 2e-1, 3e-1, 4e-1, 5e-1, dla rozmiarów prób 
+n = 20, 50, 100. Tak jak poprzednio eksperyment powtórzymy 1000 razy, przy czym w każdym powtórzeniu utworzymy klasyczny przedział Walda oraz przedział Agrestiego-Coulla i porównamy ich efektywność.
+
+```{r}
+ggplot(coverages, 
+       aes(x = sample_size, y = empirical_coverage,
+           color = method, group = method)) +
+  geom_hline(yintercept = 0.95) +
+  geom_point() +
+  geom_line() + 
+  scale_color_discrete(palette = "viridis") +
+  facet_grid(~success_prob) +
+  theme_bw() +
+  theme(legend.position = "bottom")
+
+ggplot(coverages, 
+       aes(x = sample_size, y = ave_ci_width,
+           color = method, group = method)) +
+  # geom_hline(yintercept = 0.95) +
+  geom_point() +
+  geom_line() + 
+  scale_color_discrete(palette = "viridis") +
+  facet_grid(~success_prob) +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
+Na powyższych wykresach u góry jest wartość p, empirical coverage to prawdopodobieństwo pokrycia parametru, a av_ci_width to średnia długość przedziału ufności. Na podstawie tych danych widzimy, że metoda Agrestiego-Coulla jest ogólnie dokładna i znacznie lepsza od metody klasycznej dla małych wartości p (p<0.1). Rozmiar zazwyczaj poprawia pokrycie co jest sczególnie widoczne dla metody klasycznej i małych p.
+
+Jeśli chodzi o szerokość przedziałów, jest ona podobna dla obu metod gdy 0.1<p<0.5 i maleje wraz ze wzrostem rozmiaru próby, co jest zgodne z intuicją(więcej danych = dokładniejsze przybliżenie). Natomiast dla małych p metoda Agrestiego-Coulla daje znacznie węższe przedziały. Dobrym spostrzeżeniem jest też, że dla większych wartości p, przedziały są szersze.
+
+## Średnie zarobki
+ Na koniec spróbujmy wyestymować średnie zarobki populacji na podstawie próby, korzystając z danych w income.dat.
+Dane zawierają informacje na temat zarobków 55899 ludzi. Wylosujmy próby 50, 100, 200 ludzi i skonstruujmy przedziały ufności na poziomie zaufania 95%. Następnie powtarzamy proces 1000 razy i sprawdzamy jaki procent przedziałów rzeczywiście zawiera średnie zarobki populacji wynoszące około 37864.61.
+
+```{r}
+knitr::kable(test[, .(coverage_probability = mean(coverage)), by=sample_size])
+```
+
+ Prawdopodobieństwo pokrycia nie jest bliskie dla małej próby i zwiększa się z rozmiarem danych. Wynika to z tego, że rozkład zarobków najpewniej nie jest normalny, więc estymowanie parametrów rozkładu za pomocą przedziałów ufności nie jest dokładne. Estymacja przedziałowa staje się jednak bardziej dokładna dla więkkszych rozmiarów danych ze względu na centralne twierdzenie graniczne, zgodnie z którym rozkład średniej dąży do rozkładu normalnego. Innymi słowy dla dużego n(rozmiaru próby) możemy przyjąć:
+ $$
+\bar X
+\approx
+N\left(37864.61,\frac{36158.03^2}{n}\right)
+$$
+
+Powyższy wzór ilustruje następujący wykres.
+
+```{r}
+ggplot(test, aes(x = sample_mean)) +
+  geom_histogram(aes(y = after_stat(density)), fill = "skyblue") +
+  geom_line(data = curves, aes(x = x, y = y), colour = "red") +
+  facet_wrap(~sample_size)
+
+```
