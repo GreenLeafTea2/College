@@ -1,0 +1,99 @@
+---
+title: "Lista 2"
+author: "Eryk Koscielski"
+output: pdf_document
+---
+
+```{r setup, include=FALSE, error=FALSE, warning=FALSE, echo=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+source("zad1.R")
+source("zad2.R")
+source("zad4.R")
+source("zad5.R")
+
+library(knitr)
+```
+
+#Zad1
+
+ Przeprowadzimy eksperyment polegajuący na wygenerowaniu n obserwacji z rozkładu dwumianowego b(5,p) dla następujących wartości parametrów:
+ p = 0.1, 0.3, 0.5, 0.7, 0.9, n = 20, 50, 100
+ Nastepnie na podstawie próby wyznaczymy MLE(maximum likelihood estimator - estymator największej wiarogodności) dla parametru p. Z pomocą tak oszacowanego parametru obliczymy prawdopodobieństwo P(X >= 3), gdzie X pochodzi z interesującego nas rozkładu. 
+ Doświadzczenie powtórzymy 10 tysięcy razy, a następnie obliczymy obciążenie, wariancję i MSE naszego estymatora i odpowiemy na pytanie czy jest to dobra metoda estymacji interesującego nas prawdopodobieństwa w zależności od prawdziwej wartości p.
+ 
+```{r}
+a
+```
+
+ Estymator dobrze szacuje zatem wskazane prawdopodobieństwo, boxploty są dosyć skoncentrowane wokół prawdziwej wartości oznaczonej czerwoną linią. Zauważmy, że dla nie-skrajnych wartości p dostajemy wiele obserwacji odstających. Jest to prawdopodobnie spowodowane małą liczbą prób bernoulliego(tutaj wynosi ona 5) w wyniku której dosyć prawdopodobne są sytuacje odstające od średniej takie jak np. 5 wygranych lub 5 porażek. Sytuacje takie stają się po prostu mniej prawdopodobne dla skrajnych wartości p, w wyniku czego dla takich wartości obserwujemy mniej odstających obserwacji. Zwróćmy także uwagę na duże wahania estymatora dla nieskrajnych wartości p i małej próby takiej jak n=20. Rzeczywiście wahania estymatora wydają się być większe im dalej jesteśmy od skrajnych wartości p i im bliżej jesteśmy p=0.5.
+ 
+ Porównajmy nasze obserwacje z wartościami obciążenia, wariancji i MSE.
+ 
+```{r}
+b
+c
+d
+```
+
+ Jak widać estymatory są rzeczywiście w przybliżeniu nieobciążone, a wartości wariancji i MSE układają się "w piramidę" - są małe dla skrajnych wartości i duże dla średnich wartości p, co potwierdza przypuszczenie, że wahania estymatorów i odstępstwa od prawdziwej wartości są większe im bliżej p jest wartości 0.5 .
+ 
+#Zad2
+
+ Przeprowadźmy eksperyment podobny do tego w zadaniu 1, tylko tym razem dla rozkładuj Poissona i parametrów:
+ $\lambda$ = 0.5, 1, 2, 5  n = 20, 50, 100
+ Oszacujemy P(X = k) dla X z naszego rozkładu i k = 0, 1, ..., 10
+ 
+```{r}
+a2
+b2
+c2
+d2
+```
+ Z wykresów widzimy, że jest to dobra metoda estymacji dla dużego rozmiaru próby. W przypadkach n=20, 50 dokładność przybliżenia była bardzo mała, a boxploty były szerokie w przeciwieństwie do przypadku n = 100. Zauważmy, że dla małych wartości lambdy prawdopodobieństwo dla dużych k było w przybliżeniu 0. Wartości estymatorów rosły do k równemu lambda po czym malały do 0. Sytuacja ta ma swoje odzwierciedlenie w wartości wariancji - wariancja rośnie dla k mniejszego od lambdy, a następnie spada w okolicy lambdy tworząc "dolinę" po czym znowu rośnie oddalając się od lambdy tworząc "górę"(najlepiej jest to widoczne na wykresie wariancji dla Poiss(5)). Zwróćmy uwagę na to jak wartość wariancji jest zdecydowanie najmniejsza dla n=100.
+ 
+# Zad 4
+
+ Tym razem interesuje nas rozkład beta(theta, 1) dla następujących thet:
+ $\theta$ = 0.5, 1, 2, 5   n = 20, 50, 100
+ 
+ Obliczymy wartość fishera w następujący sposób: obliczymy MLE parametru theta, podstawimy go do wzoru na informację Fishera, a następnie policzymy średnią z tak otrzymanych 10 tysięcy informacji Fishera.
+ 
+ Następnie wygenerujemy nową próbę tak samo jak wcześniej i policzymy wartość nowej zmiennej losowej Y:
+ 
+ $Y = \sqrt{n\hat{I(\theta)}}(\hat{\theta}-\theta)$
+ 
+ Sprawdźmy rozkład zmiennej Y korzystając z histogramu i wykresu q-q
+ 
+```{r}
+a4
+b4
+```
+
+ Rozkład Y jest zatem w przybliżeniu normalny dla dużej próby. Dla małych prób(tutaj n=20, 50) histogramy co prawda mają kształt zbliżony do krzywej normalnej, ale skrajne kwantyle są większe niż kwantyle teoretyczne. Zauważmy, że w przypadku n=100 prawe kwantyle są wciąż lekko większe niż kwantyle teoretyczne.
+ 
+ Liczba klas(kolumn) histogramu została wyznaczona regułą Sturges'a. W takim sposobie szerokość każdej klasy jest jednakowa, a liczba klas wynosi:
+ $\lceil \log_2(n) + 1 \rceil$
+ W przypadku obliczania kwantyli teoretycznych użyto domyślnej funkcji stat_qq z ggplot2.
+ 
+# Zad 5
+
+ Interesuje nas rozkład Laplace'a z parametrami przesunięcia theta i skali sigma :
+a) $\theta = 1, \sigma = 1$
+b) $\theta = 4, \sigma = 1$
+c) $\theta = 1, \sigma = 2$
+
+Obliczmy wariancję, obciążenie i MSE estymatorów oraz zobaczmy, który z nich jest najefektywniejszy.
+
+```{r}
+a5
+b5
+c5
+d5
+```
+
+Trzy pierwsze estymatory dobrze przybliżają parametr przesunięcia i są nieobciążone. Czwarty estymator jest z kolei obciążony. Dla każdego z trzech rozkładów boxploty są względnie podobno wąskie czyli dokładność (wariancja) są małe. Natomiast wariancja jest rzeczywiście najmniejsza dla drugiego estymatora, czyli mediany, niezależnie od rodzaju rozkładu i rozmiaru próby. Zwróćmy uwagę na duży wzrost wariancji przy zwiększeniu parametru skali, szczególnie dla małej próby. W tym wypadku mediana jest najlepszym estymatorem, ze względu na jej najmniejszą wariancję, MSE i nieobciążoność.
+
+# Zad 3
+
+ W przypadku generatorów liczb z danego rozkładu w narzędziach takich jak rstudio, właściwym określeniem są liczby pseudolosowe. Określenie "liczby losowe" nie jest tutaj precyzyjne: prawdziwe liczby losowe otrzymujemy np. dokonując obserwacji zjawisk losowych, natomiast w przypadku generatorów generowane liczby są uzależnione od wyboru funkcji generującej oraz punktu startowego. Takie liczby są tak naprawdę zależne (choć zależność nie jest łatwo zauważalna) i jedynie imitują własności prawdziwych liczb losowych. Przykładem jest tutaj losowanie liczb z rozkładu jednostajnego [0,1] w którym za odpowiednie kryterium losowości uznaje się fakt, że dowolne ogólne testy hipotez nie są w stanie odrzucić hipotezy H0.

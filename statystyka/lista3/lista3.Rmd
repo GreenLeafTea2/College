@@ -1,0 +1,132 @@
+---
+title: "Lista 3"
+author: "Eryk Koscielski"
+date: "2026-12-07"
+output: pdf_document
+---
+
+```{r setup, include=FALSE, echo=FALSE, error=FALSE, warning=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, error = FALSE)
+source("zad2.R")
+source("zad4.R")
+source("zad6.R")
+source("zad8.R")
+source("zad10.R")
+```
+
+W poniższych zadaniach rozważamy następujące rozkłady:
+a) N(0,1), N(0,2), N(0,3)
+b) Logis(0,1), Logis(0,2), Logis(0,3)
+c) Cauchy(0,1), Cauchy(0,2), Cauchy(0,3)
+d) Exp(1/3), Exp(1/2), Exp(1)
+e) chi-kwadrat ze stopniami swobody 1, 2, 3
+
+Dla każdego z tych rozkładów rozpatrujemy rozmiary prób n = 20, 50, 100
+Każda próba jest wygenerowana 10000 razy
+
+# Zad 2
+
+ Będziemy estymować wartość oczekiwaną przy znanej wariancji za pomocą przedziałów ufności na poziomie zaufania 0.95. Interesuje nas prawdopodobieństwo opkrycia rzeczywistej wartości parametru (oczekujemy prawdopodobieństwa blisko 0.95), a także długość przedziału (czyli dokładność oszacowania).
+
+## Prawdopodobieństwo pokrycia prawdziwego parametru przez przedział ufności
+
+```{r}
+wykres2_1
+```
+
+## Długość przedziału ufności
+
+```{r}
+wykres2_2
+```
+
+Dla wszystkich rozkładów poza cauchy'ego, obserwujemy empiryczne prawdopodobieństwo bliskie 0.95 . Prawdopodobieństwo pokrycia nie zależy w tym przypadku od rozmiaru próby, zwiększenie rozmiaru nie zwiększa ani nie zmniejsza na ogół odległości od 0.95. Innym powodem prawdopodobieństw odbiegających od 0.95 jest fakt, że korzystamy tutaj z Centralnego Twierdzenia Granicznego(ang. CLT) aby policzyć przedziały ufności, zatem przybliżenia są tym dokładniejsze im bliżej rozkładu normalnego jest średnia z próby. 
+ 
+Zgodnie z intuicją, długość przedziałów maleje wraz ze wzrostem n, oraz maleje wraz ze wzrostem parametru skali. 
+ 
+W przypadku Cauchy'ego estymacja nie wychodzi ponieważ CLT nie zachodzi ponieważ średnia i wariancja są w tym wypadku nieokreślone. 
+
+# Zad 4
+
+ Będziemy estymować wartość oczekiwaną przy nieznanej wariancji za pomocą przedziałów ufności na poziomie zaufania 0.95. Interesuje nas prawdopodobieństwo opkrycia rzeczywistej wartości parametru (oczekujemy prawdopodobieństwa blisko 0.95), a także długość przedziału (czyli dokładność oszacowania).
+
+## Prawdopodobieństwo pokrycia prawdziwego parametru przez przedział ufności
+
+```{r}
+wykres4_1
+```
+
+## Długość przedziału ufności
+
+```{r}
+wykres4_2
+```
+
+W rozkładzie normalnym i logistycznym prawdopodobieństwo jest blisko 0.95 z dokładnością niezależną od n. Natomiast dla rozkładu wykładniczego i ch-kwadrat empiryczne prawdopodobieństwo pokrycia jest o wiele mniejsze niż 0.95 i wyraźnie rośnie wraz ze wzrostem n. Jako, że w rozkładzie normalnym nie mamy takich problemów, sugeruje to wolniejszą zbieżność średniej próby z rozkładu wykładniczego oraz chi-kwadrat do rozkładu normalnego. 
+
+Zgodnie z intuicją, długość przedziałów maleje wraz ze wzrostem n, oraz maleje wraz ze wzrostem parametru skali. 
+ 
+Podobnie jak poprzednio estymacja parametru pierwszego dla rozkładu cauchy'ego nie wychodzi.
+
+# Zad 6
+
+ Będziemy estymować wariancję przy znanej wartości oczekiwanej za pomocą przedziałów ufności na poziomie zaufania 0.95. Interesuje nas prawdopodobieństwo opkrycia rzeczywistej wartości parametru (oczekujemy prawdopodobieństwa blisko 0.95), a także długość przedziału (czyli dokładność oszacowania).
+
+## Prawdopodobieństwo pokrycia prawdziwego parametru przez przedział ufności
+
+```{r}
+wykres6_1
+```
+
+## Długość przedziału ufności
+
+```{r}
+wykres6_2
+```
+
+Sytuacja z wariancją jest ciekawsza od tej z wartością oczekiwaną. Dla rozkładu normalnego, prawdopodobieństwo empiryczne rzeczywiście jest blisko 0.95. W przypadku innych rozkładów prawdopodobieństwo to jest o wiele niższe. Jest tak ponieważ estymacja wariancji opiera się na rozkładzie chi-kwadrat. W przypadku $X_i$ ~ $N(\mu, \sigma^2)$ $(X_i - \mu)^2$ rzeczywiście ma rozkład chi-kwadrat. Dla $X_i$ o rozkładzie nie-normalnym już tak nie jest i jako, że CLT tutaj nie zachodzi otrzymujemy gorsze wyniki. Co ciekawsze w przypadku rozkładu wykładniczego i chi-kwadrat obserwujemy gorsze przybliżenie wraz ze wzrostem n  i w przypadku chi-kwadrat lepsze przybliżenie dla większej ilości stopni swobody.
+
+Długość przedziału jest lepsza im większa jest próba. Wzrost parametru wariancji/skali/stopni swobody powoduje wzrost długości przedziału, a w przypadku wykładniczym wzrost parametru skraca przedział.
+
+Empiryczne prawdopodobieństwo jest najgorsze dla rozkładu chi-kwadrat tak jak wcześniej.
+
+# Zad 8
+
+ Będziemy estymować wariancję przy nieznanej wartości oczekiwanej za pomocą przedziałów ufności na poziomie zaufania 0.95. Interesuje nas prawdopodobieństwo opkrycia rzeczywistej wartości parametru (oczekujemy prawdopodobieństwa blisko 0.95), a także długość przedziału (czyli dokładność oszacowania).
+
+## Prawdopodobieństwo pokrycia prawdziwego parametru przez przedział ufności
+
+```{r}
+wykres8_1
+```
+
+## Długość przedziału ufności
+
+```{r}
+wykres8_2
+```
+
+Wyniki prezentują się tutaj podobnie jak w zad 6.
+
+# Zad 10
+
+Tym razem interesuje nas stosunek dodatnich obserwacji do wszystkich obserwacji (proporcja dodatnich obserwacji). Jako, że interesujące nas rozkłady (normalny, logistyczny, cauchy'ego, wszystkie z parametrem położenia 0) są symetrzyczne, wyniki które chcemy są blisko 0.5.
+
+## Prawdopodobieństwo pokrycia prawdziwego parametru przez przedział ufności
+
+```{r}
+wykres10_1
+```
+
+## Długość przedziału ufności
+
+```{r}
+wykres10_2
+```
+
+Jak widzimy estymacja P[X > 0] jest dobra dla n=100 (jest blisko 0.5). Empiryczne prawdopodobieństwo rośnie wraz ze wzrostem rozmiaru próby i jest to najprawdopodobniej spowodowane lepszą dokładnością estymatora punktowego prawdopodobieństwa P[X > 0], którego używamy do wyznaczenia przedziału. 
+
+Długość przedziału jest tutaj podobna dla każdego z trzech rozkładów i mieści się ona między 0.4, a 0.45 niezależnie od rozmiaru próby.
+
+
+

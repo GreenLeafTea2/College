@@ -1,0 +1,161 @@
+---
+title: "Estymatory punktowe w rozkładzie normalnym oraz logistycznym, z wyróżnieniem metody największej wiarogodności"
+author: "Eryk Koscielski"
+date: "2026-10-26"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+
+library(knitr)
+
+source("zad1.R")
+source("zad5.R")
+```
+
+# Estymatory punktowe wartości oczekiwanej rozkładu normalnego
+ Dla rozkładu normalnego N($\mu, \sigma^2$) rozważmy następujące wartości parametrów:
+ 
+a) $\mu = 1$, $\sigma = 1$
+
+b) $\mu = 4$, $\sigma = 1$
+
+c) $\mu = 1$, $\sigma = 2$
+
+Dla rozmiaru próby n = 50, powtórzmy symulację 10000 razy. 
+
+Rozmieszczenie wartości estymatorów możemy zaobserwować na wykresach:
+
+```{r}
+wykres1
+wykres2
+wykres3
+```
+
+ Czerwona linia na powyższych wykresach oznacza prawdziwą wartość wartości oczekiwanej rozkładu. Pierwsze trzy estymatory są dosyć dokładne, większość obserwacji jest w małej odległości wobec czerwonej linii. Zauważmy, że boxploty
+rozkładu N(1,2) są zauważalnie szersze od boxplotów N(1,1) co potwierdza intuicję zgodnie z którą zwiększenie wariancji
+zwiększa rozrzut obserwacji.
+ Większość wartości estymatora 4 jest z kolei bardzo daleko od rzeczywistej wartości parametru rozkładu.
+ 
+ Brak dokładności estymatora jest nieprzypadkowy i wynika z jego obciążenia, jest on tutaj jedynym obciążonym estymatorem. 
+ 
+```{r}
+knitr::kable(bias, row.names = TRUE)
+```
+ 
+ Inną interesującą zależność możemy zaobserwować między wariancją estymatorów a szerokością boxplotów. W każdym z rozkładów pierwszy i trzeci estymator mają podobną wariancję, natomiast drugi ma większą. Podobnie na wykresach widzimy że szerokość pierwszego i trzeciego boxplotu są podobne, natomiast drugi. Co ciekawe, estymator czwarty ma najmniejszą wariancję i rzeczywiście jego wykres jest najwęższy. Gdyby do wartości czwartego estymatora odjąć wartość obciążenia, estymator ten zwracałby wartość parametru rozkładu z najlepszą dokładnością.
+ 
+```{r}
+knitr::kable(var, row.names = TRUE)
+knitr::kable(mse, row.names = TRUE)
+```
+
+ Należy zwrócić uwagę na sposób liczenia wartości oczekiwanej estymatorów, która została oszacowana średnią(estymatorem punktowym wartości oczekiwanej), a w przypadku wariancji następującą statystyką:
+ 
+$$ \frac{\sum_{i=1}^n(x_i-\bar{x})^2}{n-1} $$ 
+ 
+gdzie $$\bar{x} = \frac{\sum_{i=1}^nx_i}{n}$$ oznacza średnią. 
+
+# Polecenie set.seed()
+ W poprzedniej symulacji użyte było polecenie set.seed() z argumentem 1. Polecenie to powoduje, że przy każdym uruchomieniu programu generatory liczb pseudolosowych takie jak rnorm() zwrócą takie same wyniki. Jest to użyteczne na przykład do sprawdzenia programów z zewnętrznych źródeł, lub porównania naszych wyników z innymi.
+ 
+# Użycie algorytmów numerycznych w metodach estymaccji największej wiarogodności
+ W metodach estymacji największej wiarogodności, znalezienie estymatora sprowadza się często do rozwiązanie równania. W przypadku rozkładu logistycznego wygląda ono następująco:
+ 
+ $$\sum_{i=1}^n \frac{1}{\sigma} - \frac{2}{\sigma(1+e^{\frac{x-\theta}{\sigma}})} = 0$$
+ Lewa strona rówania jest tutaj pierwszą pochodną funkcji log-wiarogodności liczoną po parametrze przesunięcia. 
+ Rozwiązanie takiego równania nie jest łatwe i dlatego w praktyce liczone ono jest w pewnym przybliżeniu za pomocą metod numerycznych.
+ 
+# Metoda Newtona
+ Jest to metoda do znajdowania miejsca zerowego funkcji, w przypadku gdy znamy jej pierwszą i drugą pochodną. Metoda ta jest szybko zbieżna, ale liczba iteracji jest zależna od punktu startowego i rośnie im dalej jest on od miejsca zerowego. W przypadku metod ENW warto jest za punkt startowy przyjąć wartość innego estymatora punktowego parametru. 
+ 
+ Metoda polega na rekurencyjnym wyznaczaniu kolejnych punktów:
+ $$\theta_{n+1} = \theta_n - \frac{l'(\theta_n)}{l''(\theta_n)}$$
+ gdzie l to funkcja wiarygodności, $$\theta_0$$ to wybrany przez nas punkt startowy. Algorytm kończy się gdy osiągniemy pożądaną dokładność czyli
+ 
+ $$ |\theta_n-\theta_{n+}| <= \epsilon $$ dla wybranego epsilona.
+
+# Estymacja parametru przesunięcia rozkładu logistycznego metodą największej wiarogodności
+Dany jest rozkład Logis($$\theta$$, $$\sigma$$) gdzie
+$$\theta$$ - liczba rzeczywista będąca parametrem przesunięcia
+$$\sigma$$ - dodatnia liczba rzeczywista będąca parametrem skali
+
+Funkcja gęstości tego rozkładu jest zadana następująco:
+
+$$f_{\theta,\sigma}(x) = \frac{ e^\frac{-(x-\theta)}{\sigma} }{ \sigma(1+e^\frac{-(x-\theta)}{\sigma})^2 }$$
+ Zauważmy że jest to sytuacja regularna: funkcja gęstości jest stale dodatnia, czyli nośnik to cała oś liczb rzeczywistych niezależnie od estymowanego parametru, a sama funkcja gęstości zmienia się ze zmianą parametru przesunięcia (podstawienie pod x $$x-\theta$$ przesuwa wykres o $$\theta$$, a sama funkcja f nie jest okresowa, zatem różne $$\theta$$ dają różne funkcje).
+
+ Druga pochodna funkcji log-wiarogodności jest stale ujemna. Oznacza to, że jeśli pierwsza pochodna osiąga 0 dla pewnego argumentu, jest to maksimum globalne, zatem ENW(estymator największej wiarogodności) istnieje i jest jedyny.
+
+ Dla rozkładu normalnego Logis($\mu, \sigma$) rozważmy następujące wartości parametrów:
+ 
+a) $\mu = 1$, $\sigma = 1$
+
+b) $\mu = 4$, $\sigma = 1$
+
+c) $\mu = 1$, $\sigma = 2$
+
+Dla rozmiarów próby n = 20, 50, 100 powtórzmy symulację 10000 razy. 
+
+
+```{r}
+ggplot(
+  test[test$theta==1 & test$sigma==1],
+  aes(x = factor(n), y = MLE)) +
+  geom_boxplot() +
+  labs(title = "Logis(1,1)")
+
+ggplot(
+  test[test$theta==4 & test$sigma==1],
+  aes(x = factor(n), y = MLE)) +
+  geom_boxplot() + 
+  labs(title = "Logis(4,1)")
+
+ggplot(
+  test[test$theta==1 & test$sigma==2],
+  aes(x = factor(n), y = MLE)) +
+  geom_boxplot() + 
+  labs(title = "Logis(1,2)")
+```
+
+ Wykresy zgadzają są zgodne z intuicją, zgodnie z którą estymatory są tym bliżej prawdziwej wartości parametru im większa jest liczba obserwacji (n). Zauważmy też, że mediana pokrywa się z prawdziwą wartością $$\theta$$ co jest zagwarantowane symetrycznością rozkładu.
+ 
+ Podobnie jak wcześniej, wraz ze wzrostem rozmiaru próby, rośnie dokładność estymacji, a wariancja estymatora maleje.
+ 
+```{r}
+ggplot(
+  estim_things[estim_things$theta==1 & estim_things$sigma==1], 
+  aes(x = factor(n))) +
+    geom_point(aes(y = var, shape="Wariancja"), size=4) +
+    geom_point(aes(y = bias, shape="Obciążenie"), size=4) +
+    geom_point(aes(y = MSE, shape="MSE"), size=4) +
+    labs(title="Logis(1,1)", x = "Rozmiar próby", y = "Wartość parametru") + 
+    scale_shape_manual(
+      name = "Parametr",
+      values = c("Wariancja"=4, "Obciążenie"=2, "MSE"=0))
+
+ggplot(
+  estim_things[estim_things$theta==4 & estim_things$sigma==1], 
+  aes(x = factor(n))) +
+  geom_point(aes(y = var, shape="Wariancja"), size=4) +
+  geom_point(aes(y = bias, shape="Obciążenie"), size=4) +
+  geom_point(aes(y = MSE, shape="MSE"), size=4) +
+  labs(title="Logis(4,1)", x = "Rozmiar próby", y = "Wartość parametru") + 
+  scale_shape_manual(
+    name = "Parametr",
+    values = c("Wariancja"=4, "Obciążenie"=2, "MSE"=0))
+
+ggplot(
+  estim_things[estim_things$theta==1 & estim_things$sigma==2], 
+  aes(x = factor(n))) +
+  geom_point(aes(y = var, shape="Wariancja"), size=4) +
+  geom_point(aes(y = bias, shape="Obciążenie"), size=4) +
+  geom_point(aes(y = MSE, shape="MSE"), size=4) +
+  labs(title="Logis(1,2)", x = "Rozmiar próby", y = "Wartość parametru") + 
+  scale_shape_manual(
+    name = "Parametr",
+    values = c("Wariancja"=4, "Obciążenie"=2, "MSE"=0))
+```
+
+Zwróćmy uwagę na to, że ENW jest estymatorem nieobciążonym (obciążenie wynosi w przybliżeniu 0).
